@@ -1,139 +1,21 @@
-// Storage keys
-const STORAGE_KEYS = {
-    USERS: 'borrowbox_users',
-    ITEMS: 'borrowbox_items',
-    REQUESTS: 'borrowbox_requests',
-    CURRENT_USER: 'borrowbox_current_user'
-};
-
-// Initialize storage
-function initStorage() {
-    if (!localStorage.getItem(STORAGE_KEYS.USERS)) {
-        localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify([]));
+// Initialize - check authentication on page load
+async function initApp() {
+    try {
+        // Try to get current user if token exists
+        const user = await authAPI.getCurrentUser();
+        if (user) {
+            console.log('User authenticated:', user.email);
+        }
+    } catch (error) {
+        console.log('No valid session');
     }
-    if (!localStorage.getItem(STORAGE_KEYS.ITEMS)) {
-        // Sample items for demo
-        const sampleItems = [
-            {
-                id: 1,
-                name: 'Calculus Textbook',
-                description: 'Like new calculus textbook, perfect for engineering students. Includes all chapters.',
-                category: 'books',
-                price: 5.00,
-                originalPrice: 5.00,
-                image: 'https://images.unsplash.com/photo-1543002588-bfa74002ed7e?w=400',
-                owner: 'demo@student.edu',
-                ownerName: 'John Doe'
-            },
-            {
-                id: 2,
-                name: 'Gaming Laptop',
-                description: 'High-performance gaming laptop available for rent. Great for gaming or intensive work.',
-                category: 'electronics',
-                price: 25.00,
-                originalPrice: 25.00,
-                image: 'https://images.unsplash.com/photo-1496181133206-80ce9b88a853?w=400',
-                owner: 'demo@student.edu',
-                ownerName: 'John Doe'
-            },
-            {
-                id: 3,
-                name: 'Bicycle',
-                description: 'Mountain bike in excellent condition. Perfect for campus commuting.',
-                category: 'sports',
-                price: 10.00,
-                originalPrice: 10.00,
-                image: 'https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=400',
-                owner: 'demo@student.edu',
-                ownerName: 'John Doe'
-            }
-        ];
-        localStorage.setItem(STORAGE_KEYS.ITEMS, JSON.stringify(sampleItems));
-    }
-    if (!localStorage.getItem(STORAGE_KEYS.REQUESTS)) {
-        // Sample requests for demo
-        const sampleRequests = [
-            {
-                id: 'req1',
-                name: 'Physics Lab Equipment',
-                description: 'Need physics lab equipment for my upcoming project. Looking for oscilloscope and multimeter.',
-                category: 'electronics',
-                maxPrice: 15.00,
-                duration: 7,
-                requester: 'demo@student.edu',
-                requesterName: 'Sarah Johnson',
-                createdAt: new Date().toISOString()
-            },
-            {
-                id: 'req2',
-                name: 'Designer Dress',
-                description: 'Looking for a formal dress for graduation ceremony. Size M preferred.',
-                category: 'clothing',
-                maxPrice: 20.00,
-                duration: 3,
-                requester: 'demo@student.edu',
-                requesterName: 'Sarah Johnson',
-                createdAt: new Date().toISOString()
-            }
-        ];
-        localStorage.setItem(STORAGE_KEYS.REQUESTS, JSON.stringify(sampleRequests));
-    }
-}
-
-// Get items from storage
-function getItems() {
-    return JSON.parse(localStorage.getItem(STORAGE_KEYS.ITEMS) || '[]');
-}
-
-// Save items to storage
-function saveItems(items) {
-    localStorage.setItem(STORAGE_KEYS.ITEMS, JSON.stringify(items));
-}
-
-// Get users from storage
-function getUsers() {
-    return JSON.parse(localStorage.getItem(STORAGE_KEYS.USERS) || '[]');
-}
-
-// Save users to storage
-function saveUsers(users) {
-    localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
-}
-
-// Get current user
-function getCurrentUser() {
-    return JSON.parse(localStorage.getItem(STORAGE_KEYS.CURRENT_USER) || 'null');
-}
-
-// Get requests from storage
-function getRequests() {
-    return JSON.parse(localStorage.getItem(STORAGE_KEYS.REQUESTS) || '[]');
-}
-
-// Save requests to storage
-function saveRequests(requests) {
-    localStorage.setItem(STORAGE_KEYS.REQUESTS, JSON.stringify(requests));
-}
-
-// Set current user
-function setCurrentUser(user) {
-    if (user) {
-        localStorage.setItem(STORAGE_KEYS.CURRENT_USER, JSON.stringify(user));
-    } else {
-        localStorage.removeItem(STORAGE_KEYS.CURRENT_USER);
-    }
-}
-
-// Generate unique ID
-function generateId() {
-    return Date.now().toString(36) + Math.random().toString(36).substr(2);
 }
 
 // Initialize on page load
-document.addEventListener('DOMContentLoaded', function() {
-    initStorage();
+document.addEventListener('DOMContentLoaded', async function() {
+    await initApp();
     setupEventListeners();
-    loadPageContent();
+    await loadPageContent();
 });
 
 // Setup event listeners
@@ -263,44 +145,38 @@ function setupEventListeners() {
 }
 
 // Handle login
-function handleLogin(e) {
+async function handleLogin(e) {
     e.preventDefault();
     const email = document.getElementById('loginEmail').value;
     const password = document.getElementById('loginPassword').value;
     
-    const users = getUsers();
-    const user = users.find(u => u.email === email && u.password === password);
-    
-    if (user) {
-        setCurrentUser(user);
+    try {
+        const response = await authAPI.login(email, password);
         alert('Login successful!');
         document.getElementById('loginModal').style.display = 'none';
         window.location.href = 'browse.html';
-    } else {
-        alert('Invalid email or password');
+    } catch (error) {
+        alert(error.message || 'Invalid email or password');
     }
 }
 
 // Handle login page
-function handleLoginPage(e) {
+async function handleLoginPage(e) {
     e.preventDefault();
     const email = document.getElementById('loginEmailPage').value;
     const password = document.getElementById('loginPasswordPage').value;
     
-    const users = getUsers();
-    const user = users.find(u => u.email === email && u.password === password);
-    
-    if (user) {
-        setCurrentUser(user);
+    try {
+        const response = await authAPI.login(email, password);
         alert('Login successful!');
         window.location.href = 'browse.html';
-    } else {
-        alert('Invalid email or password');
+    } catch (error) {
+        alert(error.message || 'Invalid email or password');
     }
 }
 
 // Handle register
-function handleRegister(e) {
+async function handleRegister(e) {
     e.preventDefault();
     const name = document.getElementById('regName').value;
     const email = document.getElementById('regEmail').value;
@@ -313,29 +189,17 @@ function handleRegister(e) {
         return;
     }
     
-    const users = getUsers();
-    if (users.find(u => u.email === email)) {
-        alert('Email already registered');
-        return;
+    try {
+        const response = await authAPI.register({ name, email, college, password });
+        alert('Registration successful!');
+        window.location.href = 'browse.html';
+    } catch (error) {
+        alert(error.message || 'Registration failed');
     }
-    
-    const newUser = {
-        id: generateId(),
-        name,
-        email,
-        college,
-        password
-    };
-    
-    users.push(newUser);
-    saveUsers(users);
-    setCurrentUser(newUser);
-    alert('Registration successful!');
-    window.location.href = 'browse.html';
 }
 
 // Handle add item
-function handleAddItem(e) {
+async function handleAddItem(e) {
     e.preventDefault();
     const currentUser = getCurrentUser();
     if (!currentUser) {
@@ -350,34 +214,23 @@ function handleAddItem(e) {
     const price = parseFloat(document.getElementById('itemPrice').value);
     const image = document.getElementById('itemImage').value || 'https://images.unsplash.com/photo-1560472354-b33ff0c44a43?w=400';
     
-    const items = getItems();
-    const newItem = {
-        id: generateId(),
-        name,
-        description,
-        category,
-        price,
-        originalPrice: price,
-        image,
-        owner: currentUser.email,
-        ownerName: currentUser.name
-    };
-    
-    items.push(newItem);
-    saveItems(items);
-    
-    document.getElementById('addItemModal').style.display = 'none';
-    document.getElementById('addItemForm').reset();
-    
-    if (window.location.pathname.includes('browse.html')) {
-        loadBrowseItems();
+    try {
+        await itemsAPI.create({ name, description, category, price, image });
+        document.getElementById('addItemModal').style.display = 'none';
+        document.getElementById('addItemForm').reset();
+        
+        if (window.location.pathname.includes('browse.html')) {
+            await loadBrowseItems();
+        }
+        
+        alert('Item added successfully!');
+    } catch (error) {
+        alert(error.message || 'Failed to add item');
     }
-    
-    alert('Item added successfully!');
 }
 
 // Handle add item (my items page)
-function handleAddItemMy(e) {
+async function handleAddItemMy(e) {
     e.preventDefault();
     const currentUser = getCurrentUser();
     if (!currentUser) {
@@ -392,82 +245,81 @@ function handleAddItemMy(e) {
     const price = parseFloat(document.getElementById('itemPriceMy').value);
     const image = document.getElementById('itemImageMy').value || 'https://images.unsplash.com/photo-1560472354-b33ff0c44a43?w=400';
     
-    const items = getItems();
-    const newItem = {
-        id: generateId(),
-        name,
-        description,
-        category,
-        price,
-        originalPrice: price,
-        image,
-        owner: currentUser.email,
-        ownerName: currentUser.name
-    };
-    
-    items.push(newItem);
-    saveItems(items);
-    
-    document.getElementById('addItemModalMy').style.display = 'none';
-    document.getElementById('addItemFormMy').reset();
-    
-    loadMyItems();
-    alert('Item added successfully!');
+    try {
+        await itemsAPI.create({ name, description, category, price, image });
+        document.getElementById('addItemModalMy').style.display = 'none';
+        document.getElementById('addItemFormMy').reset();
+        
+        await loadMyItems();
+        alert('Item added successfully!');
+    } catch (error) {
+        alert(error.message || 'Failed to add item');
+    }
 }
 
 // Load page content
-function loadPageContent() {
+async function loadPageContent() {
     const path = window.location.pathname;
     
     if (path.includes('browse.html')) {
-        loadBrowseItems();
+        await loadBrowseItems();
     } else if (path.includes('my-items.html')) {
-        loadMyItems();
+        await loadMyItems();
     } else if (path.includes('requests.html')) {
-        loadRequests();
+        await loadRequests();
     } else if (path.includes('index.html') || path === '/' || path.endsWith('.html') === false) {
-        loadPopularItems();
+        await loadPopularItems();
     }
 }
 
 // Load popular items on homepage
-function loadPopularItems() {
+async function loadPopularItems() {
     const itemsGrid = document.getElementById('itemsGrid');
     if (!itemsGrid) return;
     
-    const items = getItems();
-    const popularItems = items.slice(0, 6); // Show first 6 items
-    
-    itemsGrid.innerHTML = popularItems.map(item => createItemCard(item)).join('');
-    
-    // Add click listeners
-    document.querySelectorAll('.item-card').forEach(card => {
-        card.addEventListener('click', () => {
-            const itemId = card.dataset.itemId;
-            showItemDetail(itemId);
+    try {
+        const items = await itemsAPI.getAll();
+        const popularItems = items.slice(0, 6); // Show first 6 items
+        
+        itemsGrid.innerHTML = popularItems.map(item => createItemCard(item)).join('');
+        
+        // Add click listeners
+        document.querySelectorAll('.item-card').forEach(card => {
+            card.addEventListener('click', () => {
+                const itemId = card.dataset.itemId;
+                showItemDetail(itemId);
+            });
         });
-    });
+    } catch (error) {
+        console.error('Error loading popular items:', error);
+        itemsGrid.innerHTML = '<p>Error loading items. Please try again later.</p>';
+    }
 }
 
 // Load browse items
-function loadBrowseItems() {
+async function loadBrowseItems() {
     const itemsGrid = document.getElementById('browseItemsGrid');
     if (!itemsGrid) return;
     
-    const items = getItems();
-    itemsGrid.innerHTML = items.map(item => createItemCard(item)).join('');
-    
-    // Add click listeners
-    document.querySelectorAll('.item-card').forEach(card => {
-        card.addEventListener('click', () => {
-            const itemId = card.dataset.itemId;
-            showItemDetail(itemId);
+    try {
+        const items = await itemsAPI.getAll();
+        itemsGrid.innerHTML = items.map(item => createItemCard(item)).join('');
+        
+        // Add click listeners
+        document.querySelectorAll('.item-card').forEach(card => {
+            card.addEventListener('click', () => {
+                const itemId = card.dataset.itemId;
+                showItemDetail(itemId);
+            });
         });
-    });
+    } catch (error) {
+        console.error('Error loading items:', error);
+        itemsGrid.innerHTML = '<p>Error loading items. Please try again later.</p>';
+    }
 }
 
 // Load my items
-function loadMyItems() {
+async function loadMyItems() {
     const itemsGrid = document.getElementById('myItemsGrid');
     const emptyState = document.getElementById('emptyState');
     if (!itemsGrid) return;
@@ -478,16 +330,21 @@ function loadMyItems() {
         return;
     }
     
-    const items = getItems();
-    const myItems = items.filter(item => item.owner === currentUser.email);
-    
-    if (myItems.length === 0) {
-        itemsGrid.style.display = 'none';
-        if (emptyState) emptyState.style.display = 'block';
-    } else {
-        itemsGrid.style.display = 'grid';
-        if (emptyState) emptyState.style.display = 'none';
-        itemsGrid.innerHTML = myItems.map(item => createItemCard(item, true)).join('');
+    try {
+        const items = await itemsAPI.getAll();
+        const myItems = items.filter(item => item.owner === currentUser.email);
+        
+        if (myItems.length === 0) {
+            itemsGrid.style.display = 'none';
+            if (emptyState) emptyState.style.display = 'block';
+        } else {
+            itemsGrid.style.display = 'grid';
+            if (emptyState) emptyState.style.display = 'none';
+            itemsGrid.innerHTML = myItems.map(item => createItemCard(item, true)).join('');
+        }
+    } catch (error) {
+        console.error('Error loading my items:', error);
+        itemsGrid.innerHTML = '<p>Error loading items. Please try again later.</p>';
     }
 }
 
@@ -500,7 +357,7 @@ function createItemCard(item, isMyItem = false) {
                 <h3 class="item-name">${item.name}</h3>
                 <p class="item-category">${item.category}</p>
                 <p class="item-description">${item.description}</p>
-                <div class="item-price">$${item.price.toFixed(2)}/day</div>
+                <div class="item-price">₹${item.price.toFixed(2)}/day</div>
                 ${isMyItem ? `<button class="btn-secondary btn-full" onclick="deleteItem(${item.id}); event.stopPropagation();">Delete</button>` : ''}
             </div>
         </div>
@@ -508,9 +365,14 @@ function createItemCard(item, isMyItem = false) {
 }
 
 // Show item detail with negotiation
-function showItemDetail(itemId) {
-    const items = getItems();
-    const item = items.find(i => String(i.id) === String(itemId));
+async function showItemDetail(itemId) {
+    let item;
+    try {
+        item = await itemsAPI.getById(itemId);
+    } catch (error) {
+        alert('Item not found');
+        return;
+    }
     
     if (!item) return;
     
@@ -533,7 +395,7 @@ function showItemDetail(itemId) {
                 <p>${item.description}</p>
                 
                 <div class="negotiation-section">
-                    <div class="price-display" id="negotiatedPrice">$${currentPrice.toFixed(2)}/day</div>
+                    <div class="price-display" id="negotiatedPrice">₹${currentPrice.toFixed(2)}/day</div>
                     <div class="negotiation-controls">
                         <input type="number" id="negotiationAmount" class="negotiation-amount" value="1.00" min="0.01" step="0.01">
                         <button class="negotiation-btn decrease" onclick="adjustPrice('${itemId}', -1)">Decrease</button>
@@ -573,7 +435,7 @@ function adjustPrice(itemId, direction) {
     }
     
     modal.dataset.currentPrice = currentPrice;
-    priceDisplay.textContent = `$${currentPrice.toFixed(2)}/day`;
+    priceDisplay.textContent = `₹${currentPrice.toFixed(2)}/day`;
     
     // Animate price change
     priceDisplay.style.transform = 'scale(1.1)';
@@ -584,9 +446,14 @@ function adjustPrice(itemId, direction) {
 }
 
 // Reset price
-function resetPrice(itemId) {
-    const items = getItems();
-    const item = items.find(i => String(i.id) === String(itemId));
+async function resetPrice(itemId) {
+    let item;
+    try {
+        item = await itemsAPI.getById(itemId);
+    } catch (error) {
+        console.error('Error loading item:', error);
+        return;
+    }
     
     if (!item) return;
     
@@ -597,7 +464,7 @@ function resetPrice(itemId) {
     
     const originalPrice = item.originalPrice || item.price;
     modal.dataset.currentPrice = originalPrice;
-    priceDisplay.textContent = `$${originalPrice.toFixed(2)}/day`;
+    priceDisplay.textContent = `₹${originalPrice.toFixed(2)}/day`;
 }
 
 // Contact owner
@@ -611,27 +478,28 @@ function contactOwner(ownerEmail, itemName) {
     
     const modal = document.getElementById('itemDetailModal');
     const priceDisplay = document.getElementById('negotiatedPrice');
-    const negotiatedPrice = priceDisplay ? parseFloat(priceDisplay.textContent.replace('$', '').replace('/day', '')) : null;
+    const negotiatedPrice = priceDisplay ? parseFloat(priceDisplay.textContent.replace('₹', '').replace('/day', '')) : null;
     
-    alert(`You are contacting ${ownerEmail} about "${itemName}".\nNegotiated Price: $${negotiatedPrice ? negotiatedPrice.toFixed(2) : 'N/A'}/day\n\nIn a real application, this would open a messaging system.`);
+    alert(`You are contacting ${ownerEmail} about "${itemName}".\nNegotiated Price: ₹${negotiatedPrice ? negotiatedPrice.toFixed(2) : 'N/A'}/day\n\nIn a real application, this would open a messaging system.`);
     
     if (modal) modal.style.display = 'none';
 }
 
 // Delete item
-function deleteItem(itemId) {
+async function deleteItem(itemId) {
     if (!confirm('Are you sure you want to delete this item?')) return;
     
-    const items = getItems();
-    const filteredItems = items.filter(item => String(item.id) !== String(itemId));
-    saveItems(filteredItems);
-    
-    loadMyItems();
-    alert('Item deleted successfully');
+    try {
+        await itemsAPI.delete(itemId);
+        await loadMyItems();
+        alert('Item deleted successfully');
+    } catch (error) {
+        alert(error.message || 'Failed to delete item');
+    }
 }
 
 // Filter items
-function filterItems() {
+async function filterItems() {
     const searchInput = document.getElementById('searchInput');
     const categoryFilter = document.getElementById('categoryFilter');
     const itemsGrid = document.getElementById('browseItemsGrid');
@@ -641,36 +509,40 @@ function filterItems() {
     const searchTerm = searchInput ? searchInput.value.toLowerCase() : '';
     const category = categoryFilter ? categoryFilter.value : 'all';
     
-    const items = getItems();
-    let filteredItems = items;
-    
-    // Filter by category
-    if (category !== 'all') {
-        filteredItems = filteredItems.filter(item => item.category === category);
-    }
-    
-    // Filter by search term
-    if (searchTerm) {
-        filteredItems = filteredItems.filter(item => 
-            item.name.toLowerCase().includes(searchTerm) ||
-            item.description.toLowerCase().includes(searchTerm) ||
-            item.category.toLowerCase().includes(searchTerm)
-        );
-    }
-    
-    itemsGrid.innerHTML = filteredItems.map(item => createItemCard(item)).join('');
-    
-    // Add click listeners
-    document.querySelectorAll('.item-card').forEach(card => {
-        card.addEventListener('click', () => {
-            const itemId = card.dataset.itemId;
-            showItemDetail(itemId);
+    try {
+        const items = await itemsAPI.getAll();
+        let filteredItems = items;
+        
+        // Filter by category
+        if (category !== 'all') {
+            filteredItems = filteredItems.filter(item => item.category === category);
+        }
+        
+        // Filter by search term
+        if (searchTerm) {
+            filteredItems = filteredItems.filter(item => 
+                item.name.toLowerCase().includes(searchTerm) ||
+                item.description.toLowerCase().includes(searchTerm) ||
+                item.category.toLowerCase().includes(searchTerm)
+            );
+        }
+        
+        itemsGrid.innerHTML = filteredItems.map(item => createItemCard(item)).join('');
+        
+        // Add click listeners
+        document.querySelectorAll('.item-card').forEach(card => {
+            card.addEventListener('click', () => {
+                const itemId = card.dataset.itemId;
+                showItemDetail(itemId);
+            });
         });
-    });
+    } catch (error) {
+        console.error('Error filtering items:', error);
+    }
 }
 
 // Handle create request
-function handleCreateRequest(e) {
+async function handleCreateRequest(e) {
     e.preventDefault();
     const currentUser = getCurrentUser();
     if (!currentUser) {
@@ -685,53 +557,47 @@ function handleCreateRequest(e) {
     const maxPrice = parseFloat(document.getElementById('requestMaxPrice').value);
     const duration = parseInt(document.getElementById('requestDuration').value);
     
-    const requests = getRequests();
-    const newRequest = {
-        id: generateId(),
-        name,
-        description,
-        category,
-        maxPrice,
-        duration,
-        requester: currentUser.email,
-        requesterName: currentUser.name,
-        createdAt: new Date().toISOString()
-    };
-    
-    requests.push(newRequest);
-    saveRequests(requests);
-    
-    document.getElementById('createRequestModal').style.display = 'none';
-    document.getElementById('createRequestForm').reset();
-    
-    loadRequests();
-    alert('Request created successfully!');
+    try {
+        await requestsAPI.create({ name, description, category, maxPrice, duration });
+        document.getElementById('createRequestModal').style.display = 'none';
+        document.getElementById('createRequestForm').reset();
+        
+        await loadRequests();
+        alert('Request created successfully!');
+    } catch (error) {
+        alert(error.message || 'Failed to create request');
+    }
 }
 
 // Load requests
-function loadRequests() {
+async function loadRequests() {
     const requestsGrid = document.getElementById('requestsGrid');
     const emptyState = document.getElementById('emptyRequestsState');
     
     if (!requestsGrid) return;
     
-    const requests = getRequests();
-    
-    if (requests.length === 0) {
-        requestsGrid.style.display = 'none';
-        if (emptyState) emptyState.style.display = 'block';
-    } else {
-        requestsGrid.style.display = 'grid';
-        if (emptyState) emptyState.style.display = 'none';
-        requestsGrid.innerHTML = requests.map(request => createRequestCard(request)).join('');
+    try {
+        const requests = await requestsAPI.getAll();
         
-        // Add click listeners
-        document.querySelectorAll('.request-card').forEach(card => {
-            card.addEventListener('click', () => {
-                const requestId = card.dataset.requestId;
-                showRequestDetail(requestId);
+        if (requests.length === 0) {
+            requestsGrid.style.display = 'none';
+            if (emptyState) emptyState.style.display = 'block';
+        } else {
+            requestsGrid.style.display = 'grid';
+            if (emptyState) emptyState.style.display = 'none';
+            requestsGrid.innerHTML = requests.map(request => createRequestCard(request)).join('');
+            
+            // Add click listeners
+            document.querySelectorAll('.request-card').forEach(card => {
+                card.addEventListener('click', () => {
+                    const requestId = card.dataset.requestId;
+                    showRequestDetail(requestId);
+                });
             });
-        });
+        }
+    } catch (error) {
+        console.error('Error loading requests:', error);
+        requestsGrid.innerHTML = '<p>Error loading requests. Please try again later.</p>';
     }
 }
 
@@ -752,7 +618,7 @@ function createRequestCard(request) {
                 <p class="item-description">${request.description}</p>
                 <div class="request-details">
                     <div class="request-detail-item">
-                        <strong>Max Price:</strong> $${request.maxPrice.toFixed(2)}/day
+                        <strong>Max Price:</strong> ₹${request.maxPrice.toFixed(2)}/day
                     </div>
                     <div class="request-detail-item">
                         <strong>Duration:</strong> ${request.duration} day${request.duration !== 1 ? 's' : ''}
@@ -768,9 +634,14 @@ function createRequestCard(request) {
 }
 
 // Show request detail
-function showRequestDetail(requestId) {
-    const requests = getRequests();
-    const request = requests.find(r => String(r.id) === String(requestId));
+async function showRequestDetail(requestId) {
+    let request;
+    try {
+        request = await requestsAPI.getById(requestId);
+    } catch (error) {
+        alert('Request not found');
+        return;
+    }
     
     if (!request) return;
     
@@ -802,7 +673,7 @@ function showRequestDetail(requestId) {
                 <div class="request-specs">
                     <div class="request-spec">
                         <strong>Maximum Price:</strong>
-                        <span class="spec-value">$${request.maxPrice.toFixed(2)}/day</span>
+                        <span class="spec-value">₹${request.maxPrice.toFixed(2)}/day</span>
                     </div>
                     <div class="request-spec">
                         <strong>Duration Needed:</strong>
@@ -842,7 +713,7 @@ function contactRequester(requesterEmail, requestName) {
 }
 
 // Filter requests
-function filterRequests() {
+async function filterRequests() {
     const searchInput = document.getElementById('requestSearchInput');
     const categoryFilter = document.getElementById('requestCategoryFilter');
     const requestsGrid = document.getElementById('requestsGrid');
@@ -853,39 +724,42 @@ function filterRequests() {
     const searchTerm = searchInput ? searchInput.value.toLowerCase() : '';
     const category = categoryFilter ? categoryFilter.value : 'all';
     
-    const requests = getRequests();
-    let filteredRequests = requests;
-    
-    // Filter by category
-    if (category !== 'all') {
-        filteredRequests = filteredRequests.filter(request => request.category === category);
-    }
-    
-    // Filter by search term
-    if (searchTerm) {
-        filteredRequests = filteredRequests.filter(request => 
-            request.name.toLowerCase().includes(searchTerm) ||
-            request.description.toLowerCase().includes(searchTerm) ||
-            request.category.toLowerCase().includes(searchTerm) ||
-            request.requesterName.toLowerCase().includes(searchTerm)
-        );
-    }
-    
-    if (filteredRequests.length === 0) {
-        requestsGrid.style.display = 'none';
-        if (emptyState) emptyState.style.display = 'block';
-    } else {
-        requestsGrid.style.display = 'grid';
-        if (emptyState) emptyState.style.display = 'none';
-        requestsGrid.innerHTML = filteredRequests.map(request => createRequestCard(request)).join('');
+    try {
+        const requests = await requestsAPI.getAll();
+        let filteredRequests = requests;
         
-        // Add click listeners
-        document.querySelectorAll('.request-card').forEach(card => {
-            card.addEventListener('click', () => {
-                const requestId = card.dataset.requestId;
-                showRequestDetail(requestId);
+        // Filter by category
+        if (category !== 'all') {
+            filteredRequests = filteredRequests.filter(request => request.category === category);
+        }
+        
+        // Filter by search term
+        if (searchTerm) {
+            filteredRequests = filteredRequests.filter(request => 
+                request.name.toLowerCase().includes(searchTerm) ||
+                request.description.toLowerCase().includes(searchTerm) ||
+                request.category.toLowerCase().includes(searchTerm) ||
+                request.requesterName.toLowerCase().includes(searchTerm)
+            );
+        }
+        
+        if (filteredRequests.length === 0) {
+            requestsGrid.style.display = 'none';
+            if (emptyState) emptyState.style.display = 'block';
+        } else {
+            requestsGrid.style.display = 'grid';
+            if (emptyState) emptyState.style.display = 'none';
+            requestsGrid.innerHTML = filteredRequests.map(request => createRequestCard(request)).join('');
+            
+            // Add click listeners
+            document.querySelectorAll('.request-card').forEach(card => {
+                card.addEventListener('click', () => {
+                    const requestId = card.dataset.requestId;
+                    showRequestDetail(requestId);
+                });
             });
-        });
+        }
+    } catch (error) {
+        console.error('Error filtering requests:', error);
     }
 }
-
